@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <!-- Local compile-check only. cTrader hosts/builds the real bot from
+         ~/cAlgo/Sources/Robots/XAUDataExporter/. AlgoPublish=false stops this
+         project from dropping a (mis-named) .algo into the cTrader sources. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AlgoPublish>false</AlgoPublish>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="XAUDataExporter.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="cTrader.Automate" Version="*" />
+  </ItemGroup>
+
+</Project>
