@@ -52,14 +52,22 @@ Per-timeframe candle counts: D1=10, H4=21, H1=72, M30=96, M5=144, M1=240.
   (e.g. in `WriteAtomic`), or you get `CS0104` ambiguous-reference build errors.
 
 ## Building / compile-check
-- Primary: built inside cTrader (Automate tab -> New cBot -> paste -> Ctrl+B).
-- Local compile-check (no cTrader needed): create a minimal net6.0 `.csproj` with
-  `EnableDefaultCompileItems=false`, a single `<Compile Include="XAUDataExporter.cs"/>`, and
-  `<PackageReference Include="cTrader.Automate" Version="*" />`, then `dotnet build`. (Same
-  pattern as sibling projects `PnLDashboard/`, `ICT Convert/`.) Last verified building clean
-  on .NET SDK 10 against `cTrader.Automate`. NOTE: the build target auto-deploys a `.algo`
-  named after the project into `~/cAlgo/Sources/Robots/` — name the throwaway project
-  carefully or delete the stray `.algo` afterward.
+- This repo ships `XAUDataExporter.csproj` (net6.0 + `cTrader.Automate`) for local
+  `dotnet build` compile-checks. It sets `AlgoPublish=false` so building here does NOT publish
+  an `.algo`. (Without that, the `cTrader.Automate` target names the `.algo` after the project
+  dir's PARENT and copies it to `~/cAlgo/Sources/Robots/` — here that'd be a stray
+  `cTrader Source Codes.algo`.) Last verified clean on .NET SDK 10.
+
+## Deployment / sync (two locations — repo is source of truth)
+- Repo (canonical source): this folder.
+- cTrader build/deploy project: `~/cAlgo/Sources/Robots/XAUDataExporter/XAUDataExporter/`
+  (`XAUDataExporter.csproj` + `XAUDataExporter.cs`); its csproj keeps `AlgoPublish` on
+  (default), so `dotnet build` there republishes `~/cAlgo/Sources/Robots/XAUDataExporter.algo`,
+  which is what cTrader loads.
+- To deploy: copy this repo's `XAUDataExporter.cs` over the cTrader project's copy, then
+  `dotnet build` that project. In cTrader, stop/restart the bot instance (no hot-reload).
+- The two `.cs` files must stay identical; verify with `diff`. Do NOT copy the repo csproj into
+  the cTrader project (their `AlgoPublish` settings intentionally differ).
 
 ## Known gotchas
 - Files written in place historically; now use atomic temp-file + replace so external readers
