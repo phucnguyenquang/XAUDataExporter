@@ -1,5 +1,14 @@
 # XAUDataExporter
 
+## Codex workflow
+
+- This `AGENTS.md` is the project instruction entry point for Codex, including GPT-6 Astra.
+- Read the affected implementation and callers before editing; reuse existing patterns and keep changes scoped to the requested outcome.
+- Complete authorized work through verification. Resolve routine reversible choices from context; ask only when missing information materially changes correctness or scope, and continue independent work while waiting.
+- Preserve existing user changes and project safeguards. Treat deployment instructions as a procedure to use when deployment is requested, not as an automatic step for every edit.
+- For documentation-only changes, verify paths, commands, references, and the diff; no application build is required. For code changes, use the project checks below and report any runtime surface that remains unverified. Repeat checks only after relevant changes or failures.
+- Keep the handoff concise: what changed, verification results, and remaining blockers. Do not present old verification notes as fresh evidence.
+
 A non-trading cTrader cBot that exports XAU/USD (gold) candle history to CSV files plus a
 per-tick live-price file, consumed by an EXTERNAL trading dashboard. Places no orders
 (`AccessRights.None`).
@@ -29,16 +38,11 @@ The output is parsed by `~/Documents/Claude/Projects/TRADING DASHBOARD`:
   the dashboard never globs, so transient `*.tmp` files are invisible to it.
 - Live loop `data_io/csv.py::safe_read_live_if_changed` gates on `last_update.txt` `mtime_ns`.
 
-## Format verification (done — last verified 2026-06-28)
-Traced every field through the dashboard parsers against the real on-disk files; all match:
-- Datetime, OHLC, bid/ask/spread (`$` prefix), and key-whitespace all parse correctly.
-- **InvariantCulture is REQUIRED, not just nice-to-have:** the dashboard parses numbers with
-  Python `float()`, which only accepts `.` decimals. A comma-locale machine would break it.
-- **Line endings are LF.** On-disk files are already LF-only (`StreamWriter.WriteLine` emitted
-  `\n` on this runtime); current code writes explicit `\n` → byte-identical. The parser's
-  `splitlines()`/`csv` handle either anyway.
-- Atomic temp-file + `File.Replace` gives the live loop one clean `mtime` bump per tick instead
-  of a partial-write window — strictly better for the dashboard.
+## Compatibility invariants
+
+- Keep `CultureInfo.InvariantCulture`: Python consumers require `.` decimal separators.
+- Preserve explicit LF line endings and atomic temp-file replacement so readers never observe partial content.
+- Recheck the current dashboard parser and export files before changing the contract; past compatibility checks do not establish current consumer behavior.
 
 ## Parameters
 Per-timeframe candle counts: D1=10, H4=21, H1=72, M30=96, M5=144, M1=240.
@@ -56,7 +60,7 @@ Per-timeframe candle counts: D1=10, H4=21, H1=72, M30=96, M5=144, M1=240.
   `dotnet build` compile-checks. It sets `AlgoPublish=false` so building here does NOT publish
   an `.algo`. (Without that, the `cTrader.Automate` target names the `.algo` after the project
   dir's PARENT and copies it to `~/cAlgo/Sources/Robots/` — here that'd be a stray
-  `cTrader Source Codes.algo`.) Last verified clean on .NET SDK 10.
+  `cTrader Source Codes.algo`.) Run `dotnet build "XAUDataExporter.csproj"` for code changes; compilation does not establish cTrader runtime behavior.
 
 ## Deployment / sync (two locations — repo is source of truth)
 - Repo (canonical source): this folder.
